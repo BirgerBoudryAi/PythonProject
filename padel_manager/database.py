@@ -42,6 +42,22 @@ class Database:
         self._connection.execute("PRAGMA foreign_keys = ON")
         self._connection.executescript(SCHEMA)
 
+        # Add winning_team to older databases if necessary.
+        columns = self._connection.execute(
+            "PRAGMA table_info(matches)"
+        ).fetchall()
+
+        column_names = [column[1] for column in columns]
+
+        if "winning_team" not in column_names:
+            self._connection.execute(
+                """
+                ALTER TABLE matches
+                ADD COLUMN winning_team INTEGER
+                CHECK (winning_team IN (1, 2))
+                """
+            )
+
     def add_player(self, player):
         """Add a player to the database."""
 
@@ -81,6 +97,24 @@ class Database:
             level=row[2],
             id=row[0]
         )
+
+    def get_all_players(self):
+        """Get all registered players."""
+
+        cursor = self._connection.execute(
+            """
+            SELECT id, name, level
+            FROM players
+            ORDER BY name
+            """
+        )
+
+        rows = cursor.fetchall()
+
+        return [
+            Player(name=row[1], level=row[2], id=row[0])
+            for row in rows
+        ]
 
     def add_match(self, match_date):
         """Add a match to the database."""
@@ -191,9 +225,7 @@ class Database:
             raise ValueError("Het winnende team moet 1 of 2 zijn.")
 
         match = self._connection.execute(
-            """
-            SELECT id FROM matches WHERE id = ?
-            """,
+            "SELECT id FROM matches WHERE id = ?",
             (match_id,)
         ).fetchone()
 
@@ -221,48 +253,31 @@ class Database:
                 players.id,
                 players.name,
                 players.level,
-
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN matches.winning_team = match_players.team
-                            THEN 3
-                            ELSE 0
-                        END
-                    ), 0
-                ) AS points,
-
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN matches.winning_team = match_players.team
-                            THEN 1
-                            ELSE 0
-                        END
-                    ), 0
-                ) AS wins,
-
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN matches.winning_team IS NOT NULL
-                             AND matches.winning_team != match_players.team
-                            THEN 1
-                            ELSE 0
-                        END
-                    ), 0
-                ) AS losses
-
+                COALESCE(SUM(
+                    CASE
+                        WHEN matches.winning_team = match_players.team
+                        THEN 3 ELSE 0
+                    END
+                ), 0) AS points,
+                COALESCE(SUM(
+                    CASE
+                        WHEN matches.winning_team = match_players.team
+                        THEN 1 ELSE 0
+                    END
+                ), 0) AS wins,
+                COALESCE(SUM(
+                    CASE
+                        WHEN matches.winning_team IS NOT NULL
+                         AND matches.winning_team != match_players.team
+                        THEN 1 ELSE 0
+                    END
+                ), 0) AS losses
             FROM players
-
             LEFT JOIN match_players
                 ON players.id = match_players.player_id
-
             LEFT JOIN matches
                 ON match_players.match_id = matches.id
-
             GROUP BY players.id
-
             ORDER BY points DESC, wins DESC, players.name ASC
             """
         )
