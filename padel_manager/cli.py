@@ -1,4 +1,13 @@
 
+"""
+Created on Thu Dec 26 13:11:56 2026
+
+@author: Birger
+"""
+
+import csv
+from pathlib import Path
+
 from padel_manager.models import Player
 
 
@@ -116,6 +125,42 @@ def show_ranking(database):
         )
 
 
+def export_ranking(database):
+    """Export the ranking to a CSV file."""
+
+    ranking = database.get_ranking()
+
+    file_path = Path(__file__).resolve().parent.parent / "klassement.csv"
+
+    try:
+        with open(file_path, "w", newline="", encoding="utf-8-sig") as file:
+            writer = csv.writer(file, delimiter=";")
+
+            writer.writerow([
+                "Positie",
+                "Naam",
+                "Niveau",
+                "Punten",
+                "Gewonnen",
+                "Verloren"
+            ])
+
+            for position, player in enumerate(ranking, start=1):
+                writer.writerow([
+                    position,
+                    player[1],
+                    player[2],
+                    player[3],
+                    player[4],
+                    player[5]
+                ])
+
+        print(f"\nKlassement succesvol geëxporteerd naar: {file_path}")
+
+    except OSError as error:
+        print("Fout bij het exporteren:", error)
+
+
 def run(database):
     """Start the main menu."""
 
@@ -127,7 +172,8 @@ def run(database):
         print("2. Speler toevoegen")
         print("3. Wedstrijd registreren")
         print("4. Klassement bekijken")
-        print("5. Afsluiten")
+        print("5. Klassement exporteren naar CSV")
+        print("6. Afsluiten")
 
         choice = input("\nKies een optie: ").strip()
 
@@ -144,6 +190,9 @@ def run(database):
             show_ranking(database)
 
         elif choice == "5":
+            export_ranking(database)
+
+        elif choice == "6":
             print("Bedankt voor het spelen!")
             break
 

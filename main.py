@@ -1,3 +1,9 @@
+"""
+Created on Thu Dec 25 14:05:07 2026
+
+@author: Birger
+"""
+
 import sqlite3
 from pathlib import Path
 

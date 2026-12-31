@@ -1,3 +1,8 @@
+"""
+Created on Thu Dec 25 14:15:26 2026
+
+@author: Birger
+"""
 
 from dataclasses import dataclass
 

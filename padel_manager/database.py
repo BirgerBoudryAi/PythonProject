@@ -1,3 +1,8 @@
+"""
+Created on Thu Dec 25 15:53:13 2026
+
+@author: Birger
+"""
 
 from padel_manager.models import Player
 
